@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 const petArt = '/assets/849398f5fe0bcf20.png'
 const roomArt = '/assets/cartman-living-room.png'
 const happyForMs = 4800
+const angryAfterMs = 35_000
 const snackFlightMs = 480
 const chewBeatMs = 155
 const mouthAnimationMs = snackFlightMs + 3 * chewBeatMs
@@ -21,7 +22,7 @@ function getVitals(care: Care, elapsed: number) {
   }
 }
 
-type Expression = 'idle' | 'eating' | 'happy'
+type Expression = 'idle' | 'eating' | 'happy' | 'angry'
 
 const biteMouths = [
   { pose: 'open', src: '/assets/tuff-mouth-10.png', x: 481, y: 354, width: 68, height: 48.17, fallback: 'M480 361Q510 349 548 365L531 399Q501 399 480 361Z' },
@@ -125,6 +126,12 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
               <path d="M483 373Q513 369 544 369L532 381Q511 379 495 384Z" fill="#fffaf0" />
               <path d="M496 372L500 382M511 371L512 381M526 370L525 380" stroke="#52362b" strokeWidth="1.5" />
             </>}
+            {expression === 'angry' && <>
+              <path d="M419 241Q440 209 473 209Q502 208 512 243L511 257Z M512 245Q522 209 552 209Q581 209 601 243L514 257Z" fill="#ffdcb4" />
+              <path d="M421 241L507 256M598 243L517 256" fill="none" stroke="#bc8f6b" strokeWidth="2.25" strokeLinecap="round" />
+              <path d="M512 241Q509 248 512 256" fill="none" stroke="#896047" strokeWidth="2" strokeLinecap="round" />
+              <path d="M490 383Q514 367 539 381" fill="none" stroke="#482b23" strokeWidth="3.5" strokeLinecap="round" />
+            </>}
             {visibleCrumbs.map(([x, y, radius]) => (
               <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
             ))}
@@ -164,8 +171,8 @@ export default function App() {
   const mouthClosed = eating && elapsed >= snackFlightMs && Math.floor((elapsed - snackFlightMs) / chewBeatMs) % 2 === 0
   const snacksEaten = care.snacks - Number(eating && elapsed < snackFlightMs)
   const happy = elapsed < happyForMs
-  const expression: Expression = eating ? 'eating' : happy ? 'happy' : 'idle'
-  const mood = eating ? 'Eating' : happy ? 'Happy' : 'Waiting'
+  const expression: Expression = eating ? 'eating' : happy ? 'happy' : elapsed >= angryAfterMs ? 'angry' : 'idle'
+  const mood = expression === 'idle' ? 'Waiting' : expression[0].toUpperCase() + expression.slice(1)
 
   return (
     <main aria-label="Cartman’s room" className="relative isolate flex min-h-dvh items-end justify-center overflow-hidden bg-night px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-8">
