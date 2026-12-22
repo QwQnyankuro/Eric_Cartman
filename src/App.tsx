@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 const petArt = '/assets/849398f5fe0bcf20.png'
 const roomArt = '/assets/cartman-living-room.png'
 const angryAfter = 35_000
-const snackFlightMs = 820
-const chewBeatMs = 240
+const snackFlightMs = 480
+const chewBeatMs = 155
 const mouthAnimationMs = snackFlightMs + 3 * chewBeatMs
 const hungerGraceMs = 5000
+const returnToNormalMs = 26_000
 type IconName = 'pet' | 'snack'
 
 const icons: Record<IconName, React.ReactNode> = {
@@ -22,22 +23,28 @@ type Care = { fullness: number; size: number; lastMeal: number; snacks: number }
 
 function getVitals(care: Care, elapsed: number) {
   const hasSwallowed = care.snacks > 0 && elapsed >= snackFlightMs
-  const sizeAfterMeal = hasSwallowed ? care.size + (1 - care.size) * 0.2 : care.size
+  const sizeAfterMeal = care.size + (hasSwallowed ? 0.5 : 0)
+  const timeWithoutFood = Math.max(0, elapsed - hungerGraceMs)
   return {
-    fullness: Math.max(0, Math.min(100, care.fullness + (hasSwallowed ? 25 : 0)) - Math.floor(elapsed / hungerGraceMs) * 3),
-    size: Math.max(0, sizeAfterMeal - Math.max(0, elapsed - hungerGraceMs) / 36_000),
+    fullness: Math.max(0, care.fullness + (hasSwallowed ? 25 : 0) - Math.floor(elapsed / hungerGraceMs) * 3),
+    size: sizeAfterMeal * Math.max(0, 1 - timeWithoutFood / returnToNormalMs),
   }
 }
 
 function Meter({ label, value, icon, tone }: { label: string; value: number; icon: IconName; tone: string }) {
+  const scaleMax = Math.max(100, Math.ceil(value / 100) * 100)
+  const normalFullWidth = (100 / scaleMax) * 100
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-2 text-sm font-bold">
         <span className="flex items-center gap-2"><span className={tone}><Icon name={icon} size={16} /></span>{label}</span>
         <span className={`font-mono ${tone}`}>{value}%</span>
       </div>
-      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value} className="h-2.5 overflow-hidden rounded-sm bg-[#343747]">
-        <span className={`block h-full rounded-sm bg-current transition-[width] duration-500 ${tone}`} style={{ width: `${value}%` }} />
+      <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={scaleMax} aria-valuenow={value} aria-valuetext={`${value}% full`} className="relative h-2.5 overflow-hidden rounded-sm bg-[#343747]">
+        <span className={`absolute inset-y-0 left-0 rounded-sm bg-current transition-[width] duration-200 ${tone}`} style={{ width: `${(Math.min(100, value) / scaleMax) * 100}%` }} />
+        {value > 100 && (
+          <span aria-hidden="true" className="absolute inset-y-0 rounded-r-sm border-l-2 border-[#26351c] bg-[#bde875] transition-[width,left] duration-200" style={{ left: `${normalFullWidth}%`, width: `${((value - 100) / scaleMax) * 100}%` }} />
+        )}
       </div>
     </div>
   )
@@ -60,7 +67,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
   const [missingMouths, setMissingMouths] = useState<Partial<Record<'open' | 'closed', boolean>>>({})
   const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
   const moodDescription = expression === 'happy' ? 'grinning after his snack' : expression === 'idle' ? 'relaxed' : expression
-  const appearance = `Eric Cartman is ${moodDescription}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
+  const appearance = `Eric Cartman is ${moodDescription}${snacksEaten ? ', with crumbs around his mouth' : ''}`
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: `url("${roomArt}"), radial-gradient(#adb7b3 0.8px, transparent 0.8px)`, backgroundSize: 'cover, 16px 16px', backgroundPosition: 'center' }}>
@@ -70,7 +77,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
           <Icon name="pet" size={40} /><span className="font-bold">Cartman’s artwork couldn’t load.</span>
         </div>
       ) : (
-        <div className="absolute left-1/2 top-[46%] aspect-video w-[min(126vw,132dvh)] -translate-1/2 origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + size * 0.52}, ${1 + size * 0.12})` }}>
+        <div className="absolute left-1/2 top-[46%] aspect-video w-[min(126vw,132dvh)] -translate-1/2 origin-[50.2%_65.5%] transition-transform duration-200" style={{ transform: `scale(${1 + size * 0.72}, ${1 + size * 0.62})` }}>
           <img
             src={petArt}
             onError={() => setMissing(true)}
@@ -106,7 +113,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
             {visibleCrumbs.map(([x, y, radius]) => (
               <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
             ))}
-            {expression === 'eating' && <g key={`cookie-${mealKey}`} className="animate-[snack-flight_.82s_ease-in_forwards] motion-reduce:hidden">
+            {expression === 'eating' && <g key={`snack-${mealKey}`} className="motion-reduce:hidden" style={{ animation: `snack-flight ${snackFlightMs}ms ease-in forwards` }}>
               <circle cx="514" cy="377" r="17" fill="#eab269" stroke="#703a20" strokeWidth="2.5" />
               <path d="M507 370h2m9-1v2m3 8h2m-17 0 1 2m7 4h2" fill="none" stroke="#703a20" strokeWidth="3" strokeLinecap="round" />
             </g>}
@@ -122,7 +129,7 @@ export default function App() {
   const [now, setNow] = useState(care.lastMeal)
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 200)
+    const timer = window.setInterval(() => setNow(Date.now()), 75)
     return () => window.clearInterval(timer)
   }, [])
 
@@ -145,7 +152,7 @@ export default function App() {
   const delighted = care.snacks > 0 && elapsed < 4800
   const expression: Expression = eating ? 'eating' : delighted ? 'happy' : angry ? 'angry' : 'idle'
   const mood = eating ? 'Eating' : delighted ? 'Happy' : angry ? 'Angry' : 'Chillin’'
-  const message = eating ? 'Nom nom…' : delighted ? 'Cartman looks rounder. And a little crumby.' : angry ? 'Cartman is angry! A cookie will calm him down.' : 'Cartman is hanging out. Try giving him a cookie!'
+  const message = eating ? 'Nom nom…' : delighted ? 'Cartman looks rounder. And a little crumby.' : angry ? 'Cartman is angry. Feed him to calm him down.' : 'Feed him when you’re ready.'
 
   return (
     <main aria-label="Cartman’s room" className="relative isolate grid min-h-dvh grid-rows-[auto_minmax(9rem,1fr)_auto] gap-3 overflow-hidden bg-night px-3 py-3 text-[#f5f3fa] sm:px-6 sm:py-5">
@@ -157,7 +164,7 @@ export default function App() {
             <Meter icon="snack" label="Fullness" value={vitals.fullness} tone="text-zap" />
           </div>
           <button type="button" onClick={feed} aria-disabled={eating} className="inline-flex min-h-[52px] min-w-24 cursor-pointer items-center justify-center rounded-xl border border-[#ffe76b] bg-[#f4d327] px-3 text-center text-base font-bold text-[#251d08] shadow-[0_3px_0_#9f7320] transition hover:bg-[#ffe75a] focus-visible:outline-white active:translate-y-0.5 active:shadow-none aria-disabled:cursor-wait aria-disabled:border-[#cfb44d] aria-disabled:bg-[#d9bc52] aria-disabled:shadow-none sm:min-w-28 sm:px-4">
-            Feed
+            Feed him
           </button>
         </div>
         <div className="flex items-start gap-2.5 border-t border-[#5a6639] pt-2.5 sm:items-center" role="status" aria-atomic="true">
