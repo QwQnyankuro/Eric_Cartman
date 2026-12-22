@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 const petArt = '/assets/849398f5fe0bcf20.png'
 const roomArt = '/assets/cartman-living-room.png'
@@ -52,12 +52,74 @@ const crumbs = [
   [556, 386, 2.5], [473, 373, 2.5], [526, 398, 2.5], [487, 393, 2],
 ]
 
+const spriteWidth = 1024
+const spriteHeight = 576
+const bodyStart = 421
+
+function easeBetween(start: number, end: number, value: number) {
+  const t = Math.min(1, Math.max(0, (value - start) / (end - start)))
+  return t * t * (3 - 2 * t)
+}
+
+function torsoWidthAt(y: number, size: number) {
+  const belly = easeBetween(bodyStart, 494, y) * (1 - 0.8 * easeBetween(513, 550, y))
+  return spriteWidth * (1 + size * 0.68 * belly)
+}
+
+function paintCartmanBody(canvas: HTMLCanvasElement, art: HTMLImageElement, size: number) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx || !art.naturalWidth) return false
+
+  const sourceRow = art.naturalHeight / spriteHeight
+  const center = canvas.width / 2
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  // Copy the head at its original size, then widen only the rows below his chin.
+  ctx.drawImage(art, 0, 0, art.naturalWidth, bodyStart * sourceRow, center - spriteWidth / 2, 0, spriteWidth, bodyStart)
+  for (let y = bodyStart; y < spriteHeight; y++) {
+    const width = torsoWidthAt(y, size)
+    ctx.drawImage(art, 0, y * sourceRow, art.naturalWidth, sourceRow, center - width / 2, y, width, 1)
+  }
+  return true
+}
+
+function ChinFolds({ size }: { size: number }) {
+  return [3, 2, 1, 0].map(index => {
+    const depth = Math.min(1, Math.max(0, size * 1.7 - index))
+    if (!depth) return null
+    const width = (96 + Math.min(25, size * 8) - index * 12) * (0.7 + depth * 0.3)
+    const top = 403 + index * 9
+    const bottom = top + 25 + depth * 13
+    return (
+      <path
+        key={index}
+        d={`M${510 - width} ${top} Q510 ${top + 24} ${510 + width} ${top} Q510 ${bottom + 13} ${510 - width} ${top}Z`}
+        fill={index % 2 === 0 ? '#ffd9b1' : '#f8cfa3'}
+        stroke="#ae7856"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        opacity={Math.min(1, depth * 2)}
+      />
+    )
+  })
+}
+
 function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { expression: Expression; mealKey: number; snacksEaten: number; size: number; mouthClosed: boolean }) {
   const [missing, setMissing] = useState(false)
+  const [artLoaded, setArtLoaded] = useState(false)
+  const [bodyPainted, setBodyPainted] = useState(false)
   const [missingMouths, setMissingMouths] = useState<Partial<Record<'open' | 'closed', boolean>>>({})
+  const artRef = useRef<HTMLImageElement>(null)
+  const bodyRef = useRef<HTMLCanvasElement>(null)
   const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
   const moodDescription = expression === 'happy' ? 'grinning' : expression === 'idle' ? 'straight-faced' : expression
-  const appearance = `Eric Cartman is ${moodDescription}${snacksEaten ? ', with crumbs around his mouth' : ''}`
+  const appearance = `Eric Cartman is ${moodDescription}${snacksEaten ? ', with crumbs around his mouth' : ''}${size >= 0.5 ? ' and a rounder belly' : ''}`
+  const showPaintedBody = size > 0 && bodyPainted
+
+  useLayoutEffect(() => {
+    if (artLoaded && size > 0 && bodyRef.current && artRef.current) {
+      setBodyPainted(paintCartmanBody(bodyRef.current, artRef.current, size))
+    }
+  }, [artLoaded, size])
 
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: `url("${roomArt}"), radial-gradient(#adb7b3 0.8px, transparent 0.8px)`, backgroundSize: 'cover, 16px 16px', backgroundPosition: 'center' }}>
@@ -67,13 +129,22 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
           <span className="font-bold">Cartman’s artwork couldn’t load.</span>
         </div>
       ) : (
-        <div className="absolute left-1/2 top-[46%] aspect-video w-[min(126vw,132dvh)] -translate-1/2 origin-[50.2%_65.5%] transition-transform duration-200" style={{ transform: `scale(${1 + size * 0.72}, ${1 + size * 0.62})` }}>
+        <div className="absolute left-1/2 top-[46%] aspect-video w-[min(126vw,132dvh)] -translate-1/2">
           <img
+            ref={artRef}
             src={petArt}
+            onLoad={() => setArtLoaded(true)}
             onError={() => setMissing(true)}
             alt={appearance}
-            className="pointer-events-none absolute inset-0 size-full object-contain"
+            className={`pointer-events-none absolute inset-0 size-full object-contain ${showPaintedBody ? 'opacity-0' : ''}`}
             draggable={false}
+          />
+          <canvas
+            ref={bodyRef}
+            width={3 * spriteWidth}
+            height={spriteHeight}
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-y-0 -left-full h-full w-[300%] max-w-none ${showPaintedBody ? '' : 'invisible'}`}
           />
           <svg aria-hidden="true" viewBox="0 0 1024 576" className="pointer-events-none absolute inset-0 size-full">
             <defs>
@@ -82,6 +153,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
                 <stop offset="1" stopColor="#ffdcB4" stopOpacity="0" />
               </radialGradient>
             </defs>
+            <ChinFolds size={size} />
             {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
             {biteMouths.map(({ pose, src, x, y, width, height, fallback }) => {
               const visible = expression === 'eating' && pose === (mouthClosed ? 'closed' : 'open')
