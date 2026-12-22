@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 
 const petArt = '/assets/849398f5fe0bcf20.png'
-const lonelyAfter = 35_000
+const angryAfter = 35_000
+const snackFlightMs = 820
+const mouthAnimationMs = 1050
 type Action = 'feed' | 'play'
 type IconName = 'pet' | 'snack' | 'ball' | 'heart' | 'activity' | 'arrow' | 'clock'
 
@@ -20,7 +22,7 @@ function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
 }
 
 const actions = [
-  { id: 'feed', title: 'Feed Tuff', detail: 'Give him a snack', icon: 'snack', style: 'bg-zap text-night hover:bg-[#ffeb85]', tile: 'bg-night/10' },
+  { id: 'feed', title: 'Feed Tuff', detail: 'Give him a cookie', icon: 'snack', style: 'bg-zap text-night hover:bg-[#ffeb85]', tile: 'bg-night/10' },
   { id: 'play', title: 'Play with Tuff', detail: 'Toss the ball', icon: 'ball', style: 'bg-mint text-night hover:bg-[#a2f1e0]', tile: 'bg-night/10' },
 ] as const
 
@@ -38,10 +40,18 @@ function Meter({ label, value, icon, tone }: { label: string; value: number; ico
   )
 }
 
-type Expression = 'idle' | 'sad' | 'eating' | 'happy'
+type Expression = 'idle' | 'angry' | 'eating' | 'happy'
 
-function PetScene({ expression, action, actionKey }: { expression: Expression; action?: Action; actionKey: number }) {
+const crumbs = [
+  [481, 382, 4], [548, 377, 4], [540, 390, 3], [495, 396, 3],
+  [556, 386, 2.5], [473, 373, 2.5], [526, 398, 2.5], [487, 393, 2],
+]
+
+function PetScene({ expression, action, actionKey, snacksEaten }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number }) {
   const [missing, setMissing] = useState(false)
+  const growth = 1 - 0.8 ** snacksEaten
+  const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
+  const appearance = `Tuff is ${expression === 'idle' ? 'relaxed' : expression}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
 
   return (
     <div className="relative isolate aspect-video overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: 'radial-gradient(#adb7b3 0.8px, transparent 0.8px)', backgroundSize: '16px 16px' }}>
@@ -51,12 +61,13 @@ function PetScene({ expression, action, actionKey }: { expression: Expression; a
       <span className="absolute left-3 top-3 z-10 rounded-sm border border-[#899a95] bg-[#f2f3eb] px-2 py-1 font-mono text-xs font-bold text-[#303c3a] sm:left-4 sm:top-4">CAM 01</span>
       <span aria-hidden="true" className="absolute right-4 top-3 z-10 font-mono text-lg text-[#536964]">+</span>
       {missing ? (
-        <div role="img" aria-label={`Tuff is ${expression}`} className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-[#303c3a]">
+        <div role="img" aria-label={appearance} className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-[#303c3a]">
           <Icon name="pet" size={64} /><span className="font-bold">Tuff’s artwork couldn’t load.</span>
         </div>
       ) : (
+        <div className="absolute inset-0 origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + growth * 0.52}, ${1 + growth * 0.12})` }}>
         <div key={actionKey} className={`absolute inset-0 ${action === 'play' ? 'animate-[pet-hop_1.25s_ease-in-out]' : ''}`}>
-          <img src={petArt} onError={() => setMissing(true)} alt={`Tuff is ${expression === 'idle' ? 'relaxed' : expression}`} className="pointer-events-none absolute inset-0 size-full object-contain" draggable={false} />
+          <img src={petArt} onError={() => setMissing(true)} alt={appearance} className="pointer-events-none absolute inset-0 size-full object-contain" draggable={false} />
           <svg aria-hidden="true" viewBox="0 0 1024 576" className="pointer-events-none absolute inset-0 size-full">
             <defs>
               <radialGradient id="mouth-cover">
@@ -71,20 +82,25 @@ function PetScene({ expression, action, actionKey }: { expression: Expression; a
               <path d="M490 364Q515 358 538 365L535 370Q513 371 492 369Z" fill="#fff5df" />
             </>}
             {expression === 'happy' && <path d="M486 369Q512 380 542 367Q537 391 514 393Q492 392 486 369Z" fill="#542926" stroke="#4b2922" strokeWidth="2" />}
-            {expression === 'sad' && <>
-              <path d="M487 386Q510 367 541 385M447 237Q462 238 475 228M548 228Q559 238 575 239" fill="none" stroke="#54352c" strokeWidth="4" strokeLinecap="round" />
-              <path d="M553 280Q543 296 553 301Q565 298 553 280Z" fill="#69acc5" />
+            {expression === 'angry' && <>
+              <path d="M481 382Q510 356 545 381Q517 391 481 382Z" fill="#4b2922" stroke="#4b2922" strokeWidth="3" strokeLinejoin="round" />
+              <path d="M491 379Q514 367 534 379Q511 383 491 379Z" fill="#fff5df" />
+              <path d="M445 225L499 250M523 250L576 225" fill="none" stroke="#4b2922" strokeWidth="9" strokeLinecap="round" />
+              <path d="M635 267L650 274M633 284L647 291M375 270L362 278M378 286L365 294" fill="none" stroke="#bb534c" strokeWidth="4" strokeLinecap="round" />
             </>}
+            {visibleCrumbs.map(([x, y, radius]) => (
+              <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
+            ))}
             {action === 'feed' && <g className="animate-[snack-flight_.82s_ease-in_forwards] motion-reduce:hidden">
-              <path d="M514 368C496 358 495 384 505 390Q510 393 514 390Q525 395 529 382C535 367 523 360 514 368Z" fill="#e84f59" stroke="#69252d" strokeWidth="2" />
-              <path d="M514 369Q513 361 520 357" fill="none" stroke="#52321d" strokeWidth="3" strokeLinecap="round" />
-              <path d="M515 364Q521 352 530 357Q526 365 515 364Z" fill="#3d8454" />
+              <circle cx="514" cy="377" r="17" fill="#eab269" stroke="#703a20" strokeWidth="2.5" />
+              <path d="M507 370h2m9-1v2m3 8h2m-17 0 1 2m7 4h2" fill="none" stroke="#703a20" strokeWidth="3" strokeLinecap="round" />
             </g>}
             {action === 'play' && <g className="animate-[toy-hop_1.25s_ease-in-out] motion-reduce:animate-none">
               <circle cx="787" cy="485" r="23" fill="#ffe05c" stroke="#323342" strokeWidth="3" />
               <path d="M777 465Q798 480 792 507M765 492Q781 476 809 478" fill="none" stroke="#323342" strokeWidth="2.5" />
             </g>}
           </svg>
+        </div>
         </div>
       )}
     </div>
@@ -94,7 +110,7 @@ function PetScene({ expression, action, actionKey }: { expression: Expression; a
 export default function App() {
   const [care, setCare] = useState(() => {
     const start = Date.now()
-    return { fullness: 76, fun: 84, lastCare: start, action: undefined as Action | undefined, key: 0 }
+    return { fullness: 76, fun: 84, lastCare: start, action: undefined as Action | undefined, key: 0, snacks: 0 }
   })
   const [now, setNow] = useState(care.lastCare)
 
@@ -119,18 +135,20 @@ export default function App() {
         lastCare: at,
         action,
         key: previous.key + 1,
+        snacks: previous.snacks + (action === 'feed' ? 1 : 0),
       }
     })
   }
 
   const elapsed = now - care.lastCare
   const scores = levels(now, care)
-  const active = elapsed < (care.action === 'feed' ? 1050 : 1320) ? care.action : undefined
-  const lonely = elapsed >= lonelyAfter || scores.fun <= 25 || scores.fullness <= 20
+  const active = elapsed < (care.action === 'feed' ? mouthAnimationMs : 1320) ? care.action : undefined
+  const snacksEaten = care.snacks - Number(care.action === 'feed' && elapsed < snackFlightMs)
+  const angry = elapsed >= angryAfter
   const delighted = care.key > 0 && elapsed < 4800
-  const expression: Expression = active === 'feed' ? 'eating' : delighted ? 'happy' : lonely ? 'sad' : 'idle'
-  const mood = expression === 'eating' ? 'Eating' : active === 'play' ? 'Playing' : expression === 'happy' ? 'Happy' : lonely ? 'Sad' : 'Chillin’'
-  const message = active === 'feed' ? 'Nom nom…' : active === 'play' ? 'Nice throw!' : delighted ? 'That was fun. Thanks!' : lonely ? 'Tuff misses you. A snack or a game might help.' : 'Tuff is hanging out. Try giving him a snack!'
+  const expression: Expression = active === 'feed' ? 'eating' : delighted ? 'happy' : angry ? 'angry' : 'idle'
+  const mood = expression === 'eating' ? 'Eating' : active === 'play' ? 'Playing' : expression === 'happy' ? 'Happy' : angry ? 'Angry' : 'Chillin’'
+  const message = active === 'feed' ? 'Nom nom…' : active === 'play' ? 'Nice throw!' : delighted ? (care.action === 'feed' ? 'Tuff looks rounder. And a little crumby.' : 'That was fun. Thanks!') : angry ? 'Tuff is angry! A cookie or a game will calm him down.' : 'Tuff is hanging out. Try giving him a cookie!'
 
   return (
     <div className="min-h-dvh bg-night text-[#f5f3fa]">
@@ -155,12 +173,12 @@ export default function App() {
           <section aria-label="Tuff’s room" className="min-w-0 overflow-hidden rounded-2xl border border-edge bg-panel">
             <div className="flex min-h-[57px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
               <div className="flex items-center gap-2 text-sm font-bold"><span className="text-zap"><Icon name="pet" size={19} /></span> Tuff’s room</div>
-              <span className={`flex items-center gap-2 rounded-full border border-edge bg-night px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wide ${lonely && !delighted ? 'text-[#ffaaa8]' : 'text-mint'}`}>
+              <span className={`flex items-center gap-2 rounded-full border border-edge bg-night px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wide ${angry ? 'text-[#ffaaa8]' : 'text-mint'}`}>
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-current" /> {mood}
               </span>
             </div>
             <div className="mx-2.5 overflow-hidden rounded-lg border border-[#575f63] sm:mx-3">
-              <PetScene expression={expression} action={active} actionKey={care.key} />
+              <PetScene expression={expression} action={active} actionKey={care.key} snacksEaten={snacksEaten} />
             </div>
             <div className="flex min-h-[58px] items-center gap-3 px-3 py-3 sm:px-4" role="status" aria-atomic="true">
               <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[#313138] text-zap"><Icon name="heart" size={14} /></span>
@@ -196,7 +214,7 @@ export default function App() {
         </div>
 
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-edge pt-4 text-sm text-muted">
-          <p className="flex items-center gap-2"><span className="shrink-0 text-zap"><Icon name="clock" size={16} /></span> Tuff gets lonely after about 35 seconds without attention.</p>
+          <p className="flex items-center gap-2"><span className="shrink-0 text-zap"><Icon name="clock" size={16} /></span> Tuff gets angry after about 35 seconds without attention.</p>
           <p>Progress resets on refresh.</p>
         </footer>
       </main>
