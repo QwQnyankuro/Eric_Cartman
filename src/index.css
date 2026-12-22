@@ -18,18 +18,6 @@
   to { transform: translate(0, 0) rotate(-12deg) scale(.2); opacity: 0; }
 }
 
-@keyframes pet-hop {
-  0%, 48%, 100% { transform: translateY(0) rotate(0); }
-  25% { transform: translateY(-22px) rotate(-4deg); }
-  72% { transform: translateY(-13px) rotate(3deg); }
-}
-
-@keyframes toy-hop {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  35%, 78% { transform: translateY(-52px) rotate(55deg); }
-  56% { transform: translateY(-12px) rotate(105deg); }
-}
-
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
