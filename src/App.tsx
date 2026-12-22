@@ -47,12 +47,15 @@ const crumbs = [
   [556, 386, 2.5], [473, 373, 2.5], [526, 398, 2.5], [487, 393, 2],
 ]
 
-function PetScene({ expression, action, actionKey, snacksEaten }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number }) {
+function PetScene({ expression, action, actionKey, snacksEaten, celebratingSnack }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number; celebratingSnack: boolean }) {
   const [missing, setMissing] = useState(false)
   const [eatingMouthMissing, setEatingMouthMissing] = useState(false)
+  const [happyArtReady, setHappyArtReady] = useState(false)
+  const showHappyPose = celebratingSnack && happyArtReady
   const growth = 1 - 0.8 ** snacksEaten
   const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
-  const appearance = `Tuff is ${expression === 'idle' ? 'relaxed' : expression}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
+  const moodDescription = showHappyPose ? 'grinning with both hands raised' : expression === 'idle' ? 'relaxed' : expression
+  const appearance = `Tuff is ${moodDescription}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
 
   return (
     <div className="relative isolate aspect-video overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: 'radial-gradient(#adb7b3 0.8px, transparent 0.8px)', backgroundSize: '16px 16px' }}>
@@ -73,6 +76,7 @@ function PetScene({ expression, action, actionKey, snacksEaten }: { expression: 
             onError={() => setMissing(true)}
             alt={appearance}
             className="pointer-events-none absolute inset-0 size-full object-contain"
+            style={{ opacity: showHappyPose ? 0 : 1 }}
             draggable={false}
           />
           <svg aria-hidden="true" viewBox="0 0 1024 576" className="pointer-events-none absolute inset-0 size-full">
@@ -82,22 +86,34 @@ function PetScene({ expression, action, actionKey, snacksEaten }: { expression: 
                 <stop offset="1" stopColor="#ffdcB4" stopOpacity="0" />
               </radialGradient>
             </defs>
-            {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
+            <image
+              href="/assets/tuff-happy.png"
+              x="225"
+              y="88"
+              width="552"
+              height="467.08"
+              visibility={showHappyPose ? 'visible' : 'hidden'}
+              onLoad={() => setHappyArtReady(true)}
+              onError={() => setHappyArtReady(false)}
+            />
+            {expression !== 'idle' && !showHappyPose && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
             {eatingMouthMissing ? (
               expression === 'eating' && <path d="M480 361Q510 349 548 365L531 399Q501 399 480 361Z" fill="#201518" />
             ) : (
               <image href="/assets/tuff-mouth-10.png" x="481" y="354" width="68" height="48.17" visibility={expression === 'eating' ? 'visible' : 'hidden'} onError={() => setEatingMouthMissing(true)} />
             )}
-            {expression === 'happy' && <path d="M486 369Q512 380 542 367Q537 391 514 393Q492 392 486 369Z" fill="#542926" stroke="#4b2922" strokeWidth="2" />}
+            {expression === 'happy' && !showHappyPose && <path d="M486 369Q512 380 542 367Q537 391 514 393Q492 392 486 369Z" fill="#542926" stroke="#4b2922" strokeWidth="2" />}
             {expression === 'angry' && <>
               <path d="M419 241Q440 209 473 209Q502 208 512 243L511 257Z M512 245Q522 209 552 209Q581 209 601 243L514 257Z" fill="#ffdcb4" />
               <path d="M421 241L507 256M598 243L517 256" fill="none" stroke="#bc8f6b" strokeWidth="2.25" strokeLinecap="round" />
               <path d="M512 241Q509 248 512 256" fill="none" stroke="#896047" strokeWidth="2" strokeLinecap="round" />
               <path d="M490 383Q514 367 539 381" fill="none" stroke="#482b23" strokeWidth="3.5" strokeLinecap="round" />
             </>}
-            {visibleCrumbs.map(([x, y, radius]) => (
-              <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
-            ))}
+            <g transform={showHappyPose ? 'translate(0 -9)' : undefined}>
+              {visibleCrumbs.map(([x, y, radius]) => (
+                <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
+              ))}
+            </g>
             {action === 'feed' && <g className="animate-[snack-flight_.82s_ease-in_forwards] motion-reduce:hidden">
               <circle cx="514" cy="377" r="17" fill="#eab269" stroke="#703a20" strokeWidth="2.5" />
               <path d="M507 370h2m9-1v2m3 8h2m-17 0 1 2m7 4h2" fill="none" stroke="#703a20" strokeWidth="3" strokeLinecap="round" />
@@ -185,7 +201,7 @@ export default function App() {
               </span>
             </div>
             <div className="mx-2.5 overflow-hidden rounded-lg border border-[#575f63] sm:mx-3">
-              <PetScene expression={expression} action={active} actionKey={care.key} snacksEaten={snacksEaten} />
+              <PetScene expression={expression} action={active} actionKey={care.key} snacksEaten={snacksEaten} celebratingSnack={expression === 'happy' && care.action === 'feed'} />
             </div>
             <div className="flex min-h-[58px] items-center gap-3 px-3 py-3 sm:px-4" role="status" aria-atomic="true">
               <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[#313138] text-zap"><Icon name="heart" size={14} /></span>
