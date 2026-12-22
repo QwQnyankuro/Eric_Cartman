@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 const petArt = '/assets/849398f5fe0bcf20.png'
 const angryAfter = 35_000
 const snackFlightMs = 820
-const mouthAnimationMs = 1050
+const chewBeatMs = 240
+const mouthAnimationMs = snackFlightMs + 3 * chewBeatMs
 type Action = 'feed' | 'play'
 type IconName = 'pet' | 'snack' | 'ball' | 'heart' | 'activity' | 'arrow' | 'clock'
 
@@ -42,14 +43,19 @@ function Meter({ label, value, icon, tone }: { label: string; value: number; ico
 
 type Expression = 'idle' | 'angry' | 'eating' | 'happy'
 
+const biteMouths = [
+  { pose: 'open', src: '/assets/tuff-mouth-10.png', x: 481, y: 354, width: 68, height: 48.17, fallback: 'M480 361Q510 349 548 365L531 399Q501 399 480 361Z' },
+  { pose: 'closed', src: '/assets/tuff-mouth-5.png', x: 481, y: 371, width: 68, height: 10.39, fallback: 'M481 378Q511 366 549 381Q516 372 481 381Z' },
+] as const
+
 const crumbs = [
   [481, 382, 4], [548, 377, 4], [540, 390, 3], [495, 396, 3],
   [556, 386, 2.5], [473, 373, 2.5], [526, 398, 2.5], [487, 393, 2],
 ]
 
-function PetScene({ expression, action, actionKey, snacksEaten, celebratingSnack }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number; celebratingSnack: boolean }) {
+function PetScene({ expression, action, actionKey, snacksEaten, celebratingSnack, mouthClosed }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number; celebratingSnack: boolean; mouthClosed: boolean }) {
   const [missing, setMissing] = useState(false)
-  const [eatingMouthMissing, setEatingMouthMissing] = useState(false)
+  const [missingMouths, setMissingMouths] = useState<Partial<Record<'open' | 'closed', boolean>>>({})
   const growth = 1 - 0.8 ** snacksEaten
   const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
   const moodDescription = celebratingSnack ? 'grinning after his snack' : expression === 'idle' ? 'relaxed' : expression
@@ -84,11 +90,12 @@ function PetScene({ expression, action, actionKey, snacksEaten, celebratingSnack
               </radialGradient>
             </defs>
             {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
-            {eatingMouthMissing ? (
-              expression === 'eating' && <path d="M480 361Q510 349 548 365L531 399Q501 399 480 361Z" fill="#201518" />
-            ) : (
-              <image href="/assets/tuff-mouth-10.png" x="481" y="354" width="68" height="48.17" visibility={expression === 'eating' ? 'visible' : 'hidden'} onError={() => setEatingMouthMissing(true)} />
-            )}
+            {biteMouths.map(({ pose, src, x, y, width, height, fallback }) => {
+              const visible = expression === 'eating' && pose === (mouthClosed ? 'closed' : 'open')
+              return missingMouths[pose]
+                ? visible && <path key={pose} d={fallback} fill="#201518" />
+                : <image key={pose} href={src} x={x} y={y} width={width} height={height} visibility={visible ? 'visible' : 'hidden'} onError={() => setMissingMouths(previous => ({ ...previous, [pose]: true }))} />
+            })}
             {celebratingSnack ? <>
               <circle cx="484" cy="261" r="7.5" fill="#fdfcfb" />
               <circle cx="540" cy="261" r="7.5" fill="#fdfcfb" />
@@ -159,6 +166,7 @@ export default function App() {
   const elapsed = now - care.lastCare
   const scores = levels(now, care)
   const active = elapsed < (care.action === 'feed' ? mouthAnimationMs : 1320) ? care.action : undefined
+  const mouthClosed = active === 'feed' && elapsed >= snackFlightMs && Math.floor((elapsed - snackFlightMs) / chewBeatMs) % 2 === 0
   const snacksEaten = care.snacks - Number(care.action === 'feed' && elapsed < snackFlightMs)
   const angry = elapsed >= angryAfter
   const delighted = care.key > 0 && elapsed < 4800
@@ -194,7 +202,7 @@ export default function App() {
               </span>
             </div>
             <div className="mx-2.5 overflow-hidden rounded-lg border border-[#575f63] sm:mx-3">
-              <PetScene expression={expression} action={active} actionKey={care.key} snacksEaten={snacksEaten} celebratingSnack={expression === 'happy' && care.action === 'feed'} />
+              <PetScene expression={expression} action={active} actionKey={care.key} snacksEaten={snacksEaten} celebratingSnack={expression === 'happy' && care.action === 'feed'} mouthClosed={mouthClosed} />
             </div>
             <div className="flex min-h-[58px] items-center gap-3 px-3 py-3 sm:px-4" role="status" aria-atomic="true">
               <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[#313138] text-zap"><Icon name="heart" size={14} /></span>
