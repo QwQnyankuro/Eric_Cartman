@@ -49,6 +49,7 @@ const crumbs = [
 
 function PetScene({ expression, action, actionKey, snacksEaten }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number }) {
   const [missing, setMissing] = useState(false)
+  const [eatingMouthMissing, setEatingMouthMissing] = useState(false)
   const growth = 1 - 0.8 ** snacksEaten
   const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
   const appearance = `Tuff is ${expression === 'idle' ? 'relaxed' : expression}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
@@ -82,11 +83,11 @@ function PetScene({ expression, action, actionKey, snacksEaten }: { expression: 
               </radialGradient>
             </defs>
             {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
-            {expression === 'eating' && <>
-              <path d="M484 365Q513 354 543 365Q548 382 532 392Q491 404 482 376Q480 368 484 365Z" fill="#391b23" stroke="#4b2922" strokeWidth="2.5" />
-              <path d="M494 384Q507 376 515 384Q525 377 536 384Q528 393 515 393Q502 393 494 384Z" fill="#f27c85" />
-              <path d="M490 364Q515 358 538 365L535 370Q513 371 492 369Z" fill="#fff5df" />
-            </>}
+            {eatingMouthMissing ? (
+              expression === 'eating' && <path d="M480 361Q510 349 548 365L531 399Q501 399 480 361Z" fill="#201518" />
+            ) : (
+              <image href="/assets/tuff-mouth-10.png" x="481" y="354" width="68" height="48.17" visibility={expression === 'eating' ? 'visible' : 'hidden'} onError={() => setEatingMouthMissing(true)} />
+            )}
             {expression === 'happy' && <path d="M486 369Q512 380 542 367Q537 391 514 393Q492 392 486 369Z" fill="#542926" stroke="#4b2922" strokeWidth="2" />}
             {expression === 'angry' && <>
               <path d="M419 241Q440 209 473 209Q502 208 512 243L511 257Z M512 245Q522 209 552 209Q581 209 601 243L514 257Z" fill="#ffdcb4" />
