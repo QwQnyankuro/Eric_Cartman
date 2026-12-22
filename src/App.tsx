@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 
 const petArt = '/assets/849398f5fe0bcf20.png'
-const angryPetArt = '/assets/tuff-angry.png'
 const angryAfter = 35_000
 const snackFlightMs = 820
 const mouthAnimationMs = 1050
@@ -50,8 +49,6 @@ const crumbs = [
 
 function PetScene({ expression, action, actionKey, snacksEaten }: { expression: Expression; action?: Action; actionKey: number; snacksEaten: number }) {
   const [missing, setMissing] = useState(false)
-  const [angryArtMissing, setAngryArtMissing] = useState(false)
-  const showAngryArt = expression === 'angry' && !angryArtMissing
   const growth = 1 - 0.8 ** snacksEaten
   const visibleCrumbs = crumbs.slice(0, snacksEaten ? Math.min(crumbs.length, snacksEaten + 3) : 0)
   const appearance = `Tuff is ${expression === 'idle' ? 'relaxed' : expression}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
@@ -63,7 +60,7 @@ function PetScene({ expression, action, actionKey, snacksEaten }: { expression: 
       <div aria-hidden="true" className="absolute inset-x-0 bottom-[4%] h-px bg-[#a7b7b3]/65" />
       <span className="absolute left-3 top-3 z-10 rounded-sm border border-[#899a95] bg-[#f2f3eb] px-2 py-1 font-mono text-xs font-bold text-[#303c3a] sm:left-4 sm:top-4">CAM 01</span>
       <span aria-hidden="true" className="absolute right-4 top-3 z-10 font-mono text-lg text-[#536964]">+</span>
-      {missing && !showAngryArt ? (
+      {missing ? (
         <div role="img" aria-label={appearance} className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-[#303c3a]">
           <Icon name="pet" size={64} /><span className="font-bold">Tuff’s artwork couldn’t load.</span>
         </div>
@@ -71,11 +68,10 @@ function PetScene({ expression, action, actionKey, snacksEaten }: { expression: 
         <div className="absolute inset-0 origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + growth * 0.52}, ${1 + growth * 0.12})` }}>
         <div key={actionKey} className={`absolute inset-0 ${action === 'play' ? 'animate-[pet-hop_1.25s_ease-in-out]' : ''}`}>
           <img
-            key={showAngryArt ? angryPetArt : petArt}
-            src={showAngryArt ? angryPetArt : petArt}
-            onError={() => showAngryArt ? setAngryArtMissing(true) : setMissing(true)}
+            src={petArt}
+            onError={() => setMissing(true)}
             alt={appearance}
-            className={`pointer-events-none absolute inset-x-0 size-full object-contain ${showAngryArt ? 'top-[2%]' : 'top-0'}`}
+            className="pointer-events-none absolute inset-0 size-full object-contain"
             draggable={false}
           />
           <svg aria-hidden="true" viewBox="0 0 1024 576" className="pointer-events-none absolute inset-0 size-full">
@@ -85,24 +81,22 @@ function PetScene({ expression, action, actionKey, snacksEaten }: { expression: 
                 <stop offset="1" stopColor="#ffdcB4" stopOpacity="0" />
               </radialGradient>
             </defs>
-            {expression !== 'idle' && !showAngryArt && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
+            {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
             {expression === 'eating' && <>
               <path d="M484 365Q513 354 543 365Q548 382 532 392Q491 404 482 376Q480 368 484 365Z" fill="#391b23" stroke="#4b2922" strokeWidth="2.5" />
               <path d="M494 384Q507 376 515 384Q525 377 536 384Q528 393 515 393Q502 393 494 384Z" fill="#f27c85" />
               <path d="M490 364Q515 358 538 365L535 370Q513 371 492 369Z" fill="#fff5df" />
             </>}
             {expression === 'happy' && <path d="M486 369Q512 380 542 367Q537 391 514 393Q492 392 486 369Z" fill="#542926" stroke="#4b2922" strokeWidth="2" />}
-            {expression === 'angry' && !showAngryArt && <>
-              <path d="M481 382Q510 356 545 381Q517 391 481 382Z" fill="#4b2922" stroke="#4b2922" strokeWidth="3" strokeLinejoin="round" />
-              <path d="M491 379Q514 367 534 379Q511 383 491 379Z" fill="#fff5df" />
-              <path d="M445 225L499 250M523 250L576 225" fill="none" stroke="#4b2922" strokeWidth="9" strokeLinecap="round" />
-              <path d="M635 267L650 274M633 284L647 291M375 270L362 278M378 286L365 294" fill="none" stroke="#bb534c" strokeWidth="4" strokeLinecap="round" />
+            {expression === 'angry' && <>
+              <path d="M419 241Q440 209 473 209Q502 208 512 243L511 257Z M512 245Q522 209 552 209Q581 209 601 243L514 257Z" fill="#ffdcb4" />
+              <path d="M421 241L507 256M598 243L517 256" fill="none" stroke="#bc8f6b" strokeWidth="2.25" strokeLinecap="round" />
+              <path d="M512 241Q509 248 512 256" fill="none" stroke="#896047" strokeWidth="2" strokeLinecap="round" />
+              <path d="M490 383Q514 367 539 381" fill="none" stroke="#482b23" strokeWidth="3.5" strokeLinecap="round" />
             </>}
-            <g transform={showAngryArt ? 'translate(8 19)' : undefined}>
-              {visibleCrumbs.map(([x, y, radius]) => (
-                <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
-              ))}
-            </g>
+            {visibleCrumbs.map(([x, y, radius]) => (
+              <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
+            ))}
             {action === 'feed' && <g className="animate-[snack-flight_.82s_ease-in_forwards] motion-reduce:hidden">
               <circle cx="514" cy="377" r="17" fill="#eab269" stroke="#703a20" strokeWidth="2.5" />
               <path d="M507 370h2m9-1v2m3 8h2m-17 0 1 2m7 4h2" fill="none" stroke="#703a20" strokeWidth="3" strokeLinecap="round" />
