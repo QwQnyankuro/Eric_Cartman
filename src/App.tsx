@@ -21,25 +21,6 @@ function getVitals(care: Care, elapsed: number) {
   }
 }
 
-function FullnessBar({ value }: { value: number }) {
-  const scaleMax = Math.max(100, Math.ceil(value / 100) * 100)
-  const normalFullWidth = (100 / scaleMax) * 100
-  return (
-    <div className="min-w-0">
-      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 text-sm font-bold">
-        <span>Fullness</span>
-        <span className="tabular-nums text-[#435333]">{value}%</span>
-      </div>
-      <div role="meter" aria-label="Fullness" aria-valuemin={0} aria-valuemax={scaleMax} aria-valuenow={value} aria-valuetext={`${value}% full`} className="relative h-3 overflow-hidden rounded-full bg-[#ded6b9]">
-        <span aria-hidden="true" className={`absolute inset-y-0 left-0 bg-[#c49321] transition-[width] duration-200 ${value <= 100 ? 'rounded-full' : ''}`} style={{ width: `${(Math.min(100, value) / scaleMax) * 100}%` }} />
-        {value > 100 && (
-          <span aria-hidden="true" className="absolute inset-y-0 rounded-r-full bg-[#568348] transition-[width,left] duration-200" style={{ left: `${normalFullWidth}%`, width: `${((value - 100) / scaleMax) * 100}%` }} />
-        )}
-      </div>
-    </div>
-  )
-}
-
 type Expression = 'idle' | 'eating' | 'happy'
 
 const biteMouths = [
@@ -187,20 +168,12 @@ export default function App() {
   const mood = eating ? 'Eating' : happy ? 'Happy' : 'Waiting'
 
   return (
-    <main aria-label="Cartman’s room" className="relative isolate grid min-h-dvh grid-rows-[auto_minmax(9rem,1fr)_auto] gap-3 overflow-hidden bg-night px-3 py-3 text-[#f5f3fa] sm:px-6 sm:py-5">
+    <main aria-label="Cartman’s room" className="relative isolate flex min-h-dvh items-end justify-center overflow-hidden bg-night px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-8">
       <PetScene expression={expression} mealKey={care.snacks} snacksEaten={snacksEaten} size={vitals.size} mouthClosed={mouthClosed} />
-      <section aria-label="Feeding" className="relative row-start-3 grid w-full max-w-[25rem] justify-self-center gap-2.5 rounded-[1.5rem] border border-[#dbcd9b] bg-[#fff5d7] px-4 py-3 text-[#2b301e] shadow-[0_8px_28px_#20240f54] sm:px-5">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-5">
-          <FullnessBar value={vitals.fullness} />
-          <button type="button" onClick={feed} aria-disabled={eating} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-[#314924] px-4 text-center text-sm font-bold whitespace-nowrap text-[#fff8e2] transition-colors hover:bg-[#426031] focus-visible:outline-[#314924] aria-disabled:cursor-wait aria-disabled:bg-[#536247] sm:px-5">
-            Feed him
-          </button>
-        </div>
-        <p className="flex items-center gap-1.5 text-sm font-medium text-[#4d4b35]" role="status" aria-atomic="true">
-          <span aria-hidden="true" className={`size-1.5 rounded-full ${happy ? 'bg-[#577b42]' : 'bg-[#80724a]'}`} />
-          {mood}
-        </p>
-      </section>
+      <button type="button" onClick={feed} aria-disabled={eating} className="relative min-h-13 min-w-32 cursor-pointer rounded-full border-2 border-[#332810] bg-[#f4d33d] px-8 text-lg font-bold text-[#241b0b] shadow-[0_4px_0_#332810] transition-colors hover:bg-[#ffe464] focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-[#332810] aria-disabled:cursor-wait aria-disabled:bg-[#dcc16b]">
+        Feed
+      </button>
+      <p className="sr-only" role="status">{mood}</p>
     </main>
   )
 }
