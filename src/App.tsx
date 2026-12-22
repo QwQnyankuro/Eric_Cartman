@@ -82,7 +82,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
                 <stop offset="1" stopColor="#ffdcB4" stopOpacity="0" />
               </radialGradient>
             </defs>
-            <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />
+            {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
             {biteMouths.map(({ pose, src, x, y, width, height, fallback }) => {
               const visible = expression === 'eating' && pose === (mouthClosed ? 'closed' : 'open')
               return missingMouths[pose]
@@ -94,7 +94,6 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
               <path d="M483 373Q513 369 544 369L532 381Q511 379 495 384Z" fill="#fffaf0" />
               <path d="M496 372L500 382M511 371L512 381M526 370L525 380" stroke="#52362b" strokeWidth="1.5" />
             </>}
-            {expression === 'idle' && <path d="M492 376H536" stroke="#3d2920" strokeWidth="3" strokeLinecap="round" />}
             {visibleCrumbs.map(([x, y, radius]) => (
               <path key={x} d={`M${x - radius} ${y}l${radius} ${-radius} ${radius} ${radius * 0.8} ${-radius * 0.6} ${radius * 1.3} ${-radius} ${radius * 0.25}Z`} fill="#b87235" stroke="#703a20" strokeWidth="1.25" />
             ))}
