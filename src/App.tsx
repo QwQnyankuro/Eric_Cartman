@@ -82,27 +82,6 @@ function paintCartmanBody(canvas: HTMLCanvasElement, art: HTMLImageElement, size
   return true
 }
 
-function ChinFolds({ size }: { size: number }) {
-  return [3, 2, 1, 0].map(index => {
-    const depth = Math.min(1, Math.max(0, size * 1.7 - index))
-    if (!depth) return null
-    const width = (96 + Math.min(25, size * 8) - index * 12) * (0.7 + depth * 0.3)
-    const top = 403 + index * 9
-    const bottom = top + 25 + depth * 13
-    return (
-      <path
-        key={index}
-        d={`M${510 - width} ${top} Q510 ${top + 24} ${510 + width} ${top} Q510 ${bottom + 13} ${510 - width} ${top}Z`}
-        fill={index % 2 === 0 ? '#ffd9b1' : '#f8cfa3'}
-        stroke="#ae7856"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-        opacity={Math.min(1, depth * 2)}
-      />
-    )
-  })
-}
-
 function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { expression: Expression; mealKey: number; snacksEaten: number; size: number; mouthClosed: boolean }) {
   const [missing, setMissing] = useState(false)
   const [artLoaded, setArtLoaded] = useState(false)
@@ -153,7 +132,6 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
                 <stop offset="1" stopColor="#ffdcB4" stopOpacity="0" />
               </radialGradient>
             </defs>
-            <ChinFolds size={size} />
             {expression !== 'idle' && <ellipse cx="514" cy="379" rx="49" ry="19.5" fill="url(#mouth-cover)" />}
             {biteMouths.map(({ pose, src, x, y, width, height, fallback }) => {
               const visible = expression === 'eating' && pose === (mouthClosed ? 'closed' : 'open')
