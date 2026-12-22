@@ -97,10 +97,6 @@ function PetScene({ expression, action, actionKey, snacksEaten, celebratingSnack
                 : <image key={pose} href={src} x={x} y={y} width={width} height={height} visibility={visible ? 'visible' : 'hidden'} onError={() => setMissingMouths(previous => ({ ...previous, [pose]: true }))} />
             })}
             {celebratingSnack ? <>
-              <circle cx="484" cy="261" r="7.5" fill="#fdfcfb" />
-              <circle cx="540" cy="261" r="7.5" fill="#fdfcfb" />
-              <circle cx="487" cy="256" r="4.8" fill="#241b20" />
-              <circle cx="538" cy="253" r="4.8" fill="#241b20" />
               <path d="M479 371Q512 366 548 366Q535 388 513 395Q494 392 479 371Z" fill="#281c1b" stroke="#52362b" strokeWidth="2" strokeLinejoin="round" />
               <path d="M483 373Q513 369 544 369L532 381Q511 379 495 384Z" fill="#fffaf0" />
               <path d="M496 372L500 382M511 371L512 381M526 370L525 380" stroke="#52362b" strokeWidth="1.5" />
