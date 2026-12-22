@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 const petArt = '/assets/849398f5fe0bcf20.png'
+const roomArt = '/assets/cartman-living-room.png'
 const angryAfter = 35_000
 const snackFlightMs = 820
 const chewBeatMs = 240
@@ -28,7 +29,7 @@ function getVitals(care: Care, elapsed: number) {
   const sizeAfterMeal = hasSwallowed ? care.size + (1 - care.size) * 0.2 : care.size
   return {
     fullness: Math.max(0, Math.min(100, care.fullness + (hasSwallowed ? 25 : 0)) - Math.floor(elapsed / hungerGraceMs) * 3),
-    size: Math.max(-0.55, sizeAfterMeal - Math.max(0, elapsed - hungerGraceMs) / 36_000),
+    size: Math.max(0, sizeAfterMeal - Math.max(0, elapsed - hungerGraceMs) / 36_000),
   }
 }
 
@@ -66,10 +67,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
   const appearance = `Eric Cartman is ${moodDescription}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
 
   return (
-    <div className="relative isolate aspect-video overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: 'radial-gradient(#adb7b3 0.8px, transparent 0.8px)', backgroundSize: '16px 16px' }}>
-      <div aria-hidden="true" className="absolute left-1/2 top-[57%] aspect-square w-[57%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#a7b7b3]/55 bg-[#f1f1e9]/80" />
-      <div aria-hidden="true" className="absolute left-1/2 top-[57%] aspect-square w-[66%] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#a7b7b3]/60" />
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-[4%] h-px bg-[#a7b7b3]/65" />
+    <div className="relative isolate aspect-video overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: `url("${roomArt}"), radial-gradient(#adb7b3 0.8px, transparent 0.8px)`, backgroundSize: 'cover, 16px 16px', backgroundPosition: 'center' }}>
       <span className="absolute left-3 top-3 z-10 rounded-sm border border-[#899a95] bg-[#f2f3eb] px-2 py-1 font-mono text-xs font-bold text-[#303c3a] sm:left-4 sm:top-4">CAM 01</span>
       <span aria-hidden="true" className="absolute right-4 top-3 z-10 font-mono text-lg text-[#536964]">+</span>
       {missing ? (
@@ -77,7 +75,7 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
           <Icon name="pet" size={64} /><span className="font-bold">Cartman’s artwork couldn’t load.</span>
         </div>
       ) : (
-        <div className="absolute inset-0 origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + size * 0.52}, ${1 + Math.max(0, size) * 0.12})` }}>
+        <div className="absolute inset-x-0 -top-[7%] bottom-[7%] origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + size * 0.52}, ${1 + size * 0.12})` }}>
           <img
             src={petArt}
             onError={() => setMissing(true)}
@@ -211,7 +209,7 @@ export default function App() {
         </div>
 
         <footer className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-edge pt-4 text-sm text-muted">
-          <p className="flex items-center gap-2"><span className="shrink-0 text-zap"><Icon name="clock" size={16} /></span> Cartman gets thinner between meals and angry after 35 seconds without food.</p>
+          <p className="flex items-center gap-2"><span className="shrink-0 text-zap"><Icon name="clock" size={16} /></span> Cartman returns to regular size between meals and gets angry after 35 seconds without food.</p>
           <p>Progress resets on refresh.</p>
         </footer>
       </main>
