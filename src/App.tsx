@@ -7,15 +7,11 @@ const snackFlightMs = 820
 const chewBeatMs = 240
 const mouthAnimationMs = snackFlightMs + 3 * chewBeatMs
 const hungerGraceMs = 5000
-type IconName = 'pet' | 'snack' | 'heart' | 'activity' | 'arrow' | 'clock'
+type IconName = 'pet' | 'snack'
 
 const icons: Record<IconName, React.ReactNode> = {
   pet: <><path d="M4 8h3V5h3v3h4V5h3v3h3v9h-3v2H7v-2H4z" /><path d="M9 12v1m6-1v1m-5 3h4" /></>,
   snack: <><path d="M12 7c-2-3-6-3-8 0-2 3 0 11 3 13 2 1 3-1 5-1s3 2 5 1c3-2 5-10 3-13-2-3-6-3-8 0Zm0 0c0-2 1-4 4-5" /><path d="M7 10c-.5.7-.5 2 0 3" /></>,
-  heart: <path d="M20.8 5.8a4.6 4.6 0 0 0-6.5 0L12 8l-2.3-2.2a4.6 4.6 0 0 0-6.5 6.5L12 21l8.8-8.7a4.6 4.6 0 0 0 0-6.5Z" />,
-  activity: <path d="M3 12h4l3-7 4 14 3-7h4" />,
-  arrow: <path d="M6 18 18 6M8 6h10v10" />,
-  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
 }
 
 function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
@@ -67,15 +63,14 @@ function PetScene({ expression, mealKey, snacksEaten, size, mouthClosed }: { exp
   const appearance = `Eric Cartman is ${moodDescription}${snacksEaten ? ', with cookie crumbs around his mouth' : ''}`
 
   return (
-    <div className="relative isolate aspect-video overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: `url("${roomArt}"), radial-gradient(#adb7b3 0.8px, transparent 0.8px)`, backgroundSize: 'cover, 16px 16px', backgroundPosition: 'center' }}>
-      <span className="absolute left-3 top-3 z-10 rounded-sm border border-[#899a95] bg-[#f2f3eb] px-2 py-1 font-mono text-xs font-bold text-[#303c3a] sm:left-4 sm:top-4">CAM 01</span>
+    <div className="absolute inset-0 overflow-hidden bg-[#e7e9e4]" style={{ backgroundImage: `url("${roomArt}"), radial-gradient(#adb7b3 0.8px, transparent 0.8px)`, backgroundSize: 'cover, 16px 16px', backgroundPosition: 'center' }}>
       <span aria-hidden="true" className="absolute right-4 top-3 z-10 font-mono text-lg text-[#536964]">+</span>
       {missing ? (
-        <div role="img" aria-label={appearance} className="absolute inset-0 grid place-content-center justify-items-center gap-2 text-[#303c3a]">
-          <Icon name="pet" size={64} /><span className="font-bold">Cartman’s artwork couldn’t load.</span>
+        <div role="img" aria-label={appearance} className="absolute left-1/2 top-1/2 grid w-max max-w-[90%] -translate-1/2 justify-items-center gap-2 rounded-xl bg-night px-4 py-3 text-center text-white">
+          <Icon name="pet" size={40} /><span className="font-bold">Cartman’s artwork couldn’t load.</span>
         </div>
       ) : (
-        <div className="absolute inset-x-0 -top-[7%] bottom-[7%] origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + size * 0.52}, ${1 + size * 0.12})` }}>
+        <div className="absolute left-1/2 top-[46%] aspect-video w-[min(126vw,132dvh)] -translate-1/2 origin-[50%_97%] transition-transform duration-300" style={{ transform: `scale(${1 + size * 0.52}, ${1 + size * 0.12})` }}>
           <img
             src={petArt}
             onError={() => setMissing(true)}
@@ -153,66 +148,26 @@ export default function App() {
   const message = eating ? 'Nom nom…' : delighted ? 'Cartman looks rounder. And a little crumby.' : angry ? 'Cartman is angry! A cookie will calm him down.' : 'Cartman is hanging out. Try giving him a cookie!'
 
   return (
-    <div className="min-h-dvh bg-night text-[#f5f3fa]">
-      <header className="border-b border-edge">
-        <div className="mx-auto flex min-h-[68px] max-w-[1168px] items-center justify-between gap-3 px-4 sm:px-8">
-          <div className="flex items-center gap-2.5">
-            <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-zap text-night"><Icon name="pet" size={22} /></span>
-            <span className="text-lg font-bold tracking-tight">PET CLUB<span className="text-zap">.</span></span>
-          </div>
-          <span className="font-mono text-xs font-bold tracking-wide text-muted">VIRTUAL PET / 01</span>
-        </div>
+    <main aria-label="Cartman’s room" className="relative isolate grid min-h-dvh grid-rows-[auto_minmax(9rem,1fr)_auto] gap-3 overflow-hidden bg-night px-3 py-3 text-[#f5f3fa] sm:px-6 sm:py-5">
+      <PetScene expression={expression} mealKey={care.snacks} snacksEaten={snacksEaten} size={vitals.size} mouthClosed={mouthClosed} />
+      <header className="relative row-start-1 w-fit max-w-full rounded-2xl bg-night/95 px-4 py-3 sm:px-5">
+        <h1 className="text-[clamp(1.5rem,4vw,2.5rem)] leading-tight font-bold tracking-tight">Respect hisauthoritah!</h1>
+        <p className="mt-1 text-sm text-muted">Feed poopsikins and keep him from getting hungry.</p>
       </header>
 
-      <main className="mx-auto max-w-[1168px] px-4 pb-6 pt-8 sm:px-8 sm:pt-10">
-        <div className="mb-7">
-          <div className="mb-2 flex items-center gap-2 font-mono text-xs font-bold tracking-[0.19em] text-zap"><span aria-hidden="true" className="size-1.5 rotate-45 bg-zap" /> THE HANGOUT</div>
-          <h1 className="text-[clamp(2.75rem,7vw,4rem)] leading-[0.98] font-bold tracking-[-0.075em]">Meet Eric Cartman<span className="text-zap">.</span></h1>
-          <p className="mt-3 text-base text-muted">Feed him cookies and keep him from getting hungry.</p>
+      <section aria-labelledby="vitals" className="relative row-start-3 w-full max-w-lg justify-self-center rounded-2xl border border-edge bg-night/95 p-3 sm:p-4">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h2 id="vitals" className="text-base font-bold">Erics's&nbsp;&nbsp;</h2>
+          <span className={`rounded-full bg-panel px-2 py-1 font-mono text-xs font-bold uppercase ${angry ? 'text-[#ffaaa8]' : 'text-mint'}`}>{mood}</span>
         </div>
-
-        <div className="grid min-w-0 items-start gap-4 md:grid-cols-[minmax(0,1fr)_minmax(252px,0.44fr)] lg:gap-5">
-          <section aria-label="Cartman’s room" className="min-w-0 overflow-hidden rounded-2xl border border-edge bg-panel">
-            <div className="flex min-h-[57px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-              <div className="flex items-center gap-2 text-sm font-bold"><span className="text-zap"><Icon name="pet" size={19} /></span> Cartman’s room</div>
-              <span className={`flex items-center gap-2 rounded-full border border-edge bg-night px-2.5 py-1 font-mono text-xs font-bold uppercase tracking-wide ${angry ? 'text-[#ffaaa8]' : 'text-mint'}`}>
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-current" /> {mood}
-              </span>
-            </div>
-            <div className="mx-2.5 overflow-hidden rounded-lg border border-[#575f63] sm:mx-3">
-              <PetScene expression={expression} mealKey={care.snacks} snacksEaten={snacksEaten} size={vitals.size} mouthClosed={mouthClosed} />
-            </div>
-            <div className="flex min-h-[58px] items-center gap-3 px-3 py-3 sm:px-4" role="status" aria-atomic="true">
-              <span className="grid size-7 shrink-0 place-items-center rounded-md bg-[#313138] text-zap"><Icon name="heart" size={14} /></span>
-              <span className="text-sm text-muted">{message}</span>
-            </div>
-          </section>
-
-          <aside aria-label="Pet care" className="grid gap-4 lg:gap-5">
-            <section className="rounded-2xl border border-edge bg-panel p-4 sm:p-5" aria-labelledby="vitals">
-              <div className="mb-5 flex items-center gap-2.5">
-                <span className="grid size-8 place-items-center rounded-md bg-[#303343] text-mint"><Icon name="activity" size={18} /></span>
-                <h2 id="vitals" className="text-base font-bold">Pet vitals</h2>
-              </div>
-              <Meter icon="snack" label="Fullness" value={vitals.fullness} tone="text-zap" />
-            </section>
-
-            <section aria-labelledby="feeding" className="rounded-2xl border border-edge bg-panel p-4 sm:p-5">
-              <h2 id="feeding" className="mb-3 text-base font-bold">Feeding</h2>
-              <button type="button" onClick={feed} aria-disabled={eating} className="group flex min-h-[62px] w-full cursor-pointer items-center gap-3 rounded-lg bg-zap px-2.5 py-2 text-left text-night transition hover:bg-[#ffeb85] focus-visible:outline-white active:scale-[.98] aria-disabled:cursor-wait">
-                <span className="grid size-9 shrink-0 place-items-center rounded-md bg-night/10"><Icon name="snack" /></span>
-                <span className="min-w-0 flex-1"><span className="block font-bold leading-tight">Feed Cartman</span><span className="block text-sm leading-tight">{eating ? 'Finishing his cookie…' : 'Give him a cookie'}</span></span>
-                <span className="mr-0.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"><Icon name="arrow" size={16} /></span>
-              </button>
-            </section>
-          </aside>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-5">
+          <Meter icon="snack" label="Fullness" value={vitals.fullness} tone="text-zap" />
+          <button type="button" onClick={feed} aria-disabled={eating} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-zap px-3 text-sm font-bold text-night transition hover:bg-[#ffeb85] focus-visible:outline-white active:scale-[.98] aria-disabled:cursor-wait sm:px-4">
+            <Icon name="snack" size={18} /> Feed Cartman
+          </button>
         </div>
-
-        <footer className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-edge pt-4 text-sm text-muted">
-          <p className="flex items-center gap-2"><span className="shrink-0 text-zap"><Icon name="clock" size={16} /></span> Cartman returns to regular size between meals and gets angry after 35 seconds without food.</p>
-          <p>Progress resets on refresh.</p>
-        </footer>
-      </main>
-    </div>
+        <p className="mt-2 text-sm text-muted" role="status" aria-atomic="true">{message}</p>
+      </section>
+    </main>
   )
 }
