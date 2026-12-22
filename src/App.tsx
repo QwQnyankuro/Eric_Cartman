@@ -150,21 +150,21 @@ export default function App() {
   return (
     <main aria-label="Cartman’s room" className="relative isolate grid min-h-dvh grid-rows-[auto_minmax(9rem,1fr)_auto] gap-3 overflow-hidden bg-night px-3 py-3 text-[#f5f3fa] sm:px-6 sm:py-5">
       <PetScene expression={expression} mealKey={care.snacks} snacksEaten={snacksEaten} size={vitals.size} mouthClosed={mouthClosed} />
-      <section aria-labelledby="vitals" className="relative row-start-3 grid w-full max-w-[29rem] justify-self-center gap-3 rounded-[1.25rem] border border-[#54463b] bg-[#211a16] p-3.5 text-[#fff8ee] shadow-[0_8px_28px_#24130552] sm:p-4">
+      <section aria-labelledby="vitals" className="relative row-start-3 grid w-full max-w-[29rem] justify-self-center gap-3 rounded-[1.25rem] border border-[#687536] bg-[#26351c] p-3.5 text-[#fff6d5] shadow-[0_8px_28px_#15210d66] sm:p-4">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 max-[340px]:grid-cols-1 sm:gap-5">
-          <div className="min-w-0">
+          <div className="min-w-0 [&_span:has(>svg)]:hidden [&_[role=meter]]:bg-[#485638]">
             <h2 id="vitals" className="mb-1.5 text-base leading-tight font-bold">Erics's&nbsp;&nbsp;</h2>
             <Meter icon="snack" label="Fullness" value={vitals.fullness} tone="text-zap" />
           </div>
-          <button type="button" onClick={feed} aria-disabled={eating} className="inline-flex min-h-[52px] min-w-[8.5rem] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#ffe790] bg-zap px-3 text-center text-sm font-bold text-night shadow-[0_3px_0_#a36626] transition hover:bg-[#ffeb85] focus-visible:outline-white active:translate-y-0.5 active:shadow-none aria-disabled:cursor-wait aria-disabled:border-[#eabd62] aria-disabled:bg-[#edc36e] aria-disabled:shadow-none sm:px-4">
-            <Icon name="snack" size={18} /> {eating ? 'Chewing…' : 'Feed Cartman'}
+          <button type="button" onClick={feed} aria-disabled={eating} className="inline-flex min-h-[52px] min-w-24 cursor-pointer items-center justify-center rounded-xl border border-[#ffe76b] bg-[#f4d327] px-3 text-center text-base font-bold text-[#251d08] shadow-[0_3px_0_#9f7320] transition hover:bg-[#ffe75a] focus-visible:outline-white active:translate-y-0.5 active:shadow-none aria-disabled:cursor-wait aria-disabled:border-[#cfb44d] aria-disabled:bg-[#d9bc52] aria-disabled:shadow-none sm:min-w-28 sm:px-4">
+            Feed
           </button>
         </div>
-        <div className="flex items-start gap-2.5 border-t border-[#534338] pt-2.5 sm:items-center" role="status" aria-atomic="true">
-          <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs leading-none font-bold ${angry ? 'bg-[#522c27] text-[#ffc4bb]' : 'bg-[#283c2f] text-[#c2efd3]'}`}>
+        <div className="flex items-start gap-2.5 border-t border-[#5a6639] pt-2.5 sm:items-center" role="status" aria-atomic="true">
+          <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-xs leading-none font-bold ${angry ? 'bg-[#683c2d] text-[#ffe2bd]' : 'bg-[#3c5326] text-[#e8f4b8]'}`}>
             <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{mood}
           </span>
-          <p className="self-center text-sm text-[#e3d6c8]">{message}</p>
+          <p className="self-center text-sm text-[#e5e9c8]">{message}</p>
         </div>
       </section>
     </main>
